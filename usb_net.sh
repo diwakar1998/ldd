@@ -21,3 +21,7 @@ sudo echo 1 > /proc/sys/net/ipv4/ip_forward
 #        dns-nameservers 8.8.8.8
 #        dns-nameservers 8.8.4.4
 #route add default gw 192.168.7.1
+
+#For BBB ip connectivity
+# sudo systemctl edit --full bb-usb-gadgets.service
+# sudo systemctl daemon-reload && sudo systemctl restart bb-usb-gadgets.service && systemctl status bb-usb-gadgets.service && ip addr
