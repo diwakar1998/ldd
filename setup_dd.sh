@@ -1,7 +1,18 @@
 #!/bin/bash
 
 # Default to 'host' if no argument provided
-MODE="${1:-host}"
+MODE="${1:-}"
+
+# Show usage if no argument is provided
+if [ -z "$MODE" ]; then
+    echo "Usage: ./setup_dd.sh [MODE]"
+    echo ""
+    echo "Available modes:"
+    echo "  bbb   - Setup BeagleBone Black development environment"
+    echo "  host  - Setup host Linux kernel development environment"
+    exit 1
+fi
+
 
 # Get the script's directory
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -23,43 +34,53 @@ sudo apt install gcc-arm-none-eabi -y
 
 # Check which setup mode
 if [ "$MODE" == "bbb" ]; then
+
     echo "Downloading Linux kernel image..."
+
     if [ ! -d "$PARENT_DIR/linux" ]; then
-        git clone https://github.com/beagleboard/linux.git -b v5.10.168-ti-r72 --depth=1 "$PARENT_DIR/linux"
+        git clone https://github.com/beagleboard/linux.git \
+            -b v5.10.168-ti-r72 --depth=1 "$PARENT_DIR/linux"
     else
-        echo "Linux kernel already downloaded at $PARENT_DIR/linux, skipping..."
+        echo "Linux kernel already downloaded, skipping..."
     fi
 
     echo "Downloading U-Boot bootloader..."
+
     if [ ! -d "$PARENT_DIR/u-boot" ]; then
-        git clone --depth=1 --branch v2023.04 https://github.com/u-boot/u-boot.git "$PARENT_DIR/u-boot"
+        git clone --depth=1 --branch v2023.04 \
+            https://github.com/u-boot/u-boot.git "$PARENT_DIR/u-boot"
     else
-        echo "U-Boot already downloaded at $PARENT_DIR/u-boot, skipping..."
+        echo "U-Boot already downloaded, skipping..."
     fi
 
-    echo "Setting up toolchain..."
-    cd "$PARENT_DIR"
-    if [ ! -f "gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf.tar.xz" ]; then
-        echo "Downloading GCC toolchain..."
-        wget -P "$PARENT_DIR" https://releases.linaro.org/components/toolchain/binaries/7.5-2019.12/arm-linux-gnueabihf/gcc-linaro-7.5.0-2019.12-x86_64_arm-linux-gnueabihf.tar.xz
-        tar -xvf gcc*.xz
-    else
-        echo "GCC toolchain already downloaded, skipping..."
-    fi
-    
+    echo "Setting up ARM cross-compilation toolchain..."
+
+    sudo apt-get update
+    sudo apt-get install gcc-arm-linux-gnueabihf \
+        binutils-arm-linux-gnueabihf -y
+
+    echo "Checking ARM GCC installation..."
+    arm-linux-gnueabihf-gcc --version
+
     echo "Downloading Debian image from https://www.beagleboard.org/distros/"
-    wget -P "$PARENT_DIR" https://files.beagle.cc/file/beagleboard-public-2021/images/am335x-debian-11.7-iot-armhf-2023-09-02-4gb.img.xz
-    # rm -rf gcc*.xz*
 
-    cd gcc*/bin
-    echo "export PATH=\"\$PATH:$PWD\"" >> ~/.bashrc
-    source ~/.bashrc
-    
+    if [ ! -f "$PARENT_DIR/am335x-debian-11.7-iot-armhf-2023-09-02-4gb.img.xz" ]; then
+        wget -P "$PARENT_DIR" \
+            https://files.beagle.cc/file/beagleboard-public-2021/images/am335x-debian-11.7-iot-armhf-2023-09-02-4gb.img.xz
+    else
+        echo "Debian image already downloaded, skipping..."
+    fi
+
     echo "BBB setup completed successfully!"
+
 elif [ "$MODE" == "host" ]; then
+
     uname -r
     sudo apt-get install linux-headers-$(uname -r) -y
+
     echo "Host setup completed successfully!"
+
 else
     echo "Invalid argument. Please use 'bbb' for BeagleBone Black setup or 'host' for host setup."
+    exit 1
 fi
